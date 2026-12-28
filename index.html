@@ -82,11 +82,11 @@ const LANGS=[["vi","Tiếng Việt","vi-VN"],["hmn","Tiếng Hmong",null],["en",
 
 // Sổ tay: mỗi dòng là [tiếng Việt, Hmong (RPA)]
 const BOOK={
-"Chào hỏi":[["Xin chào / Bạn có khỏe không?","Nyob zoo / Koj puas noj qab nyob zoo?"],["Cảm ơn bạn rất nhiều","Ua tsaug ntau"],["Tạm biệt / Hẹn gặp lại","Sib ntsib dua"],["Tên bạn là gì?","Koj lub npe hu li cas?"],["Tên tôi là...","Kuv lub npe hu ua..."],["Xin lỗi","Thov txim"]],
-"Gia đình":[["Bố / Cha","Txiv"],["Mẹ","Niam"],["Anh trai / Em trai","Tij laug / Kwv"],["Chị gái / Em gái","Niam laus / Muam"],["Ông nội / Bà nội","Yawg / Pog"],["Tôi yêu gia đình của tôi","Kuv hlub kuv tsev neeg"]],
-"Số đếm":[["Một (1) - Hai (2) - Ba (3)","Ib - Ob - Peb"],["Bốn (4) - Năm (5) - Sáu (6)","Plaub - Tsib - Rau"],["Bảy (7) - Tám (8) - Chín (9)","Xya - Yim - Cuaj"],["Mười (10)","Kaum"],["Một trăm (100)","Ib puas"],["Một nghìn (1.000)","Ib txhiab"]],
-"Mua sắm":[["Cái này bao nhiêu tiền?","Qhov no nqe li cas?"],["Đắt quá, bớt chút được không?","Kim heev, txo me ntsis puas tau?"],["Tôi muốn mua cái này","Kuv xav yuav qhov no"],["Rẻ / Đẹp quá","Pheej yig / Zoo nkauj heev"]],
-"Du lịch":[["Đường đi bản này ở đâu?","Txoj kev mus rau lub zos no nyob qhov twg?"],["Tôi đói bụng / Muốn ăn cơm","Kuv tshaib plab / Xav noj mov"],["Ngon lắm!","Qab heev!"],["Chúc sức khỏe (khi uống rượu)","Haus cawv kom noj qab nyob zoo"]]};
+"Chào hỏi":[["Xin chào","Nyob zoo"],["Bạn có khỏe không?","Koj puas noj qab nyob zoo?"],["Rất vui được gặp bạn","Kuv zoo siab ntsib koj"],["Cảm ơn","Ua tsaug"],["Cảm ơn bạn rất nhiều","Ua tsaug ntau"],["Tạm biệt / Hẹn gặp lại","Sib ntsib dua"],["Tôi đi đây nhé","Kuv mus lawm os"],["Tên bạn là gì?","Koj lub npe hu li cas?"],["Tên tôi là...","Kuv lub npe hu ua..."],["Xin lỗi","Thov txim"]],
+"Gia đình":[["Bố / Cha","Txiv"],["Mẹ","Niam"],["Anh trai (người nói là nam)","Tij laug"],["Em trai (người nói là nam)","Kwv"],["Chị gái","Niam laus"],["Em gái","Niam hluas"],["Ông nội","Yawg"],["Bà nội","Pog"],["Tôi yêu gia đình của tôi","Kuv hlub kuv tsev neeg"]],
+"Số đếm":[["Một (1)","Ib"],["Hai (2)","Ob"],["Ba (3)","Peb"],["Bốn (4)","Plaub"],["Năm (5)","Tsib"],["Sáu (6)","Rau"],["Bảy (7)","Xya"],["Tám (8)","Yim"],["Chín (9)","Cuaj"],["Mười (10)","Kaum"],["Một trăm (100)","Ib puas"],["Một nghìn (1.000)","Ib txhiab"]],
+"Mua sắm":[["Cái này bao nhiêu tiền?","Qhov no them pes tsawg?"],["Đắt quá","Kim heev"],["Đắt quá, bớt chút được không?","Kim heev, txo me ntsis puas tau?"],["Tôi muốn mua cái này","Kuv xav yuav qhov no"],["Rẻ quá","Pheej yig heev"],["Đẹp quá","Zoo nkauj heev"]],
+"Du lịch":[["Đường đi bản này ở đâu?","Txoj kev mus rau lub zos no nyob qhov twg?"],["Tôi đói bụng","Kuv tshaib plab"],["Tôi muốn ăn cơm","Kuv xav noj mov"],["Ngon lắm!","Qab heev!"],["Chúc sức khỏe (khi uống rượu)","Haus cawv kom noj qab nyob zoo"]]};
 const PHRASES=Object.entries(BOOK).flatMap(([cat,a])=>a.map(([vi,hmn])=>({cat,vi,hmn})));
 
 const $=id=>document.getElementById(id);
@@ -97,7 +97,9 @@ src.value="vi";dst.value="hmn";
 const load=()=>{try{return JSON.parse(localStorage.getItem("hm_hist"))||[]}catch(e){return[]}};
 let history_=load(),cat="Tất cả";
 const status=(m,err)=>{$("status").textContent=m;$("status").className=err?"err":""};
-const clean=s=>s.normalize("NFC").toLowerCase().replace(/[?.!,…]/g,"").trim();
+const clean=s=>s.normalize("NFC").toLowerCase().replace(/[?.!,…]/g,"").replace(/\s+/g," ").trim();
+const LOOK={vi:{},hmn:{}};
+PHRASES.forEach(p=>{LOOK.vi[clean(p.vi)]=p.hmn;LOOK.hmn[clean(p.hmn)]=p.vi});
 const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
 function show(t){out.textContent=t;$("speak").hidden=!t||dst.value==="hmn"||dst.value==="lo"||!window.speechSynthesis}
@@ -106,6 +108,10 @@ async function translate(){
   const q=inp.value.trim(),from=src.value,to=dst.value;
   if(!q)return status("Hãy nhập hoặc nói văn bản.",true);
   if(from===to)return status("Hai ngôn ngữ đang giống nhau.",true);
+  const k=clean(q);
+  if(((from==="vi"&&to==="hmn")||(from==="hmn"&&to==="vi"))&&LOOK[from][k]){
+    const r=LOOK[from][k];show(r);save(q,r,from,to);status("✓ Câu mẫu trong sổ tay (đã đối chiếu nguồn).");return;
+  }
   status("Đang dịch...");
   $("go").disabled=true;
   try{
@@ -114,8 +120,10 @@ async function translate(){
     const res=await fetch(url);
     if(!res.ok)throw new Error("Lỗi "+res.status);
     const data=await res.json();
-    const text=data[0].map(s=>s[0]).join("");
-    show(text);save(q,text,from,to);status("Xong.");
+    const text=(data[0]||[]).map(s=>s&&s[0]||"").join("").trim();
+    if(!text)throw new Error("Không có kết quả");
+    show(text);save(q,text,from,to);
+    status((from==="hmn"||to==="hmn")?"⚠ Dịch máy (Google), chưa kiểm chứng. Với tiếng Hmong có thể sai, hãy nhờ người Hmong kiểm tra.":"Xong.",from==="hmn"||to==="hmn");
   }catch(e){
     status("Không dịch được: "+e.message+". Hãy thử lại sau.",true);
   }finally{
